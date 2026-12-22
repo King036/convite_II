@@ -6,12 +6,12 @@ import psycopg2
 from flask import Flask, abort, jsonify, redirect, render_template, request, session
 
 app = Flask(__name__)
-app.secret_key = os.environ["SECRET_KEY"]
+app.secret_key = os.environ["QJ86x5kXMMcyv3R9Whsc429jkN5qftaY"]
 app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True)
 
 
 def db(sql, params=(), fetch=False):
-    conn = psycopg2.connect(os.environ["DATABASE_URL"])
+    conn = psycopg2.connect(os.environ["postgresql://conviteii_user:QJ86x5kXMMcyv3R9Whsc429jkN5qftaY@dpg-dcl8bqtbedkc7396gebg-a/conviteii"])
     try:
         with conn, conn.cursor() as cur:
             cur.execute(sql, params)
