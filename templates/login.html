@@ -6,15 +6,19 @@
 <title>Área dos noivos</title>
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=EB+Garamond:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/style.css">
+<link rel="stylesheet" href="/static/css/admin.css">
 </head>
 <body>
-<main>
+<main class="painel">
   <form class="cartao" id="form">
+    <div class="monograma">F&amp;C</div>
     <h2>Área dos noivos</h2>
-    <input id="user" placeholder="Usuário" aria-label="Usuário" required>
-    <input id="pass" type="password" placeholder="Senha" aria-label="Senha" required>
-    <button class="btn verde">Entrar</button>
+    <label>Usuário<input id="user" autocomplete="username" required></label>
+    <label>Senha<input id="pass" type="password" autocomplete="current-password" required></label>
+    <label class="ver"><input type="checkbox" onchange="document.getElementById('pass').type = this.checked ? 'text' : 'password'">Mostrar senha</label>
+    <button class="btn verde largo">Entrar</button>
     <p id="status" role="status"></p>
+    <a href="/">Voltar ao convite</a>
   </form>
 </main>
 <script src="/static/js/login.js"></script>
