@@ -1,0 +1,26 @@
+.painel { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+.painel .cartao { width: 100%; max-width: 26rem; outline: 1px solid #a8925f; outline-offset: -8px;
+  box-shadow: 0 25px 60px rgba(0,0,0,.45); padding: 2.5rem 1.75rem; }
+.painel.larga { justify-content: flex-start; }
+.painel.larga .cartao { max-width: 40rem; }
+.monograma { width: 72px; height: 72px; margin: 0 auto 1rem; border-radius: 50%; display: grid;
+  place-items: center; background: #46552a; color: #fffaf0; font: 2rem 'Great Vibes', cursive; }
+label { display: block; text-align: left; font-weight: 600; margin-top: .5rem; }
+label input { margin-top: .25rem; font-weight: 400; }
+label.ver { font-weight: 400; margin-bottom: 1rem; }
+label.ver input { width: auto; margin: 0 .4rem 0 0; }
+.largo { width: 100%; margin: .5rem 0; }
+.totais { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin-bottom: 1rem; }
+.totais div { background: #fffaf0; border-radius: 16px; padding: .75rem .25rem; font-size: .95rem; }
+.totais b { display: block; font-size: 2.2rem; line-height: 1.1; color: #46552a; }
+.totais div:nth-child(2) b { color: #a3214f; }
+.filtros { display: flex; justify-content: center; flex-wrap: wrap; margin-bottom: .75rem; }
+.filtros [aria-pressed="true"] { background: #46552a; color: #fffaf0; }
+#lista li { background: #fffaf0; border: 0; border-radius: 14px; margin-bottom: .5rem; padding: .6rem .75rem; }
+.avatar { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: #46552a; color: #fffaf0; font-weight: 600; }
+.nome { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.nome small { display: block; color: #46552a; }
+.nao .avatar { background: #a3214f; }
+.nao small { color: #a3214f; }
+.excluir { border: 0; background: none; color: #a3214f; font-size: 1.2rem; min-width: 44px; min-height: 44px; cursor: pointer; }
