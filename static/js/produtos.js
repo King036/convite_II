@@ -34,12 +34,11 @@ async function listarProdutos() {
 document.getElementById('novo').addEventListener('submit', async e => {
   e.preventDefault();
   const status = document.getElementById('status-produto');
-  status.textContent = 'Buscando o produto...';
+  status.textContent = 'Salvando...';
   const res = await fetch('/produtos', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      link: document.getElementById('link').value,
       nome: document.getElementById('nome-produto').value,
       preco: document.getElementById('preco-produto').value,
       imagem: document.getElementById('imagem-produto').value

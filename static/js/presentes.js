@@ -27,12 +27,6 @@ async function carregar() {
     nome.textContent = p.nome;
     const preco = document.createElement('p');
     preco.textContent = p.preco ? p.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'Valor livre';
-    const link = document.createElement('a');
-    link.className = 'btn';
-    link.textContent = 'Ver produto';
-    link.href = p.link;
-    link.target = '_blank';
-    link.rel = 'noopener';
     const botao = document.createElement('button');
     botao.className = 'btn verde';
     botao.textContent = p.reservado ? 'Indisponível' : 'Presentear';
@@ -56,7 +50,7 @@ async function carregar() {
       exibir(pedido);
       carregar();
     };
-    card.append(nome, preco, link, botao);
+    card.append(nome, preco, botao);
     return card;
   }));
 }
