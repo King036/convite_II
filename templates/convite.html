@@ -12,7 +12,8 @@
   <p>Sejam muito bem-vindos!</p>
   <p>É com imensa alegria que convidamos você para celebrar conosco o nosso casamento!</p>
   <h1>Fernanda <span>&amp;</span> Carlos</h1>
-  <p>17 de abril de 2027 · 15h40<br>Espaço do Nosso Casamento</p>
+  <p>17 de abril de 2027 · 15h40<br><strong>Recanto Dos Amigos</strong><br>R. Pau Brasil, 155 - Novo Santos Dumont, Lagoa Santa - MG, 33400-000</p>
+  <p><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=R.+Pau+Brasil,+155,+Novo+Santos+Dumont,+Lagoa+Santa+-+MG,+33400-000">📍 Abrir no Maps</a></p>
   <p id="contagem"></p>
   <a class="btn" href="#presenca">Confirmar presença</a>
 </header>
@@ -24,20 +25,8 @@
     <button class="btn" data-presenca="false">Não poderei ir</button>
     <p id="status" role="status"></p>
   </section>
-  <section class="cartao">
-    <h2>Lista de Presentes</h2>
-    <p>Sua presença já é o nosso maior presente! Se desejar nos presentear, envie um valor pelo Pix.</p>
-    <input id="valor" type="number" min="1" step="0.01" placeholder="Valor em R$" aria-label="Valor em reais">
-    <button class="btn verde" id="gerar">Gerar Pix</button>
-    <p id="status-pix" role="status"></p>
-    <div id="pix" hidden>
-      <div id="qr"></div>
-      <textarea id="codigo" rows="4" readonly aria-label="Pix copia e cola"></textarea>
-      <button class="btn" id="copiar">Copiar código</button>
-    </div>
-  </section>
+  <p><a class="btn" href="/presentes">Ver lista de presentes</a></p>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="/static/js/convite.js"></script>
 </body>
 </html>

@@ -28,7 +28,19 @@
     <p id="vazio" hidden>Nenhum convidado encontrado.</p>
     <a class="btn" href="/sair">Sair</a>
   </section>
+  <section class="cartao">
+    <h2>Presentes</h2>
+    <form id="novo">
+      <input id="link" type="url" placeholder="Cole o link do produto" aria-label="Link do produto" required>
+      <input id="nome-produto" placeholder="Nome (opcional)" aria-label="Nome do produto">
+      <input id="preco-produto" inputmode="decimal" placeholder="Preço (opcional)" aria-label="Preço">
+      <button class="btn verde largo">Adicionar presente</button>
+      <p id="status-produto" role="status"></p>
+    </form>
+    <ul id="meus-produtos"></ul>
+  </section>
 </main>
 <script src="/static/js/lista.js"></script>
+<script src="/static/js/produtos.js"></script>
 </body>
 </html>
