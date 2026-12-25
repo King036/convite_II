@@ -30,6 +30,10 @@ db("""CREATE TABLE IF NOT EXISTS casamento_presentes (
     imagem TEXT, link TEXT NOT NULL)""")
 
 
+db("ALTER TABLE casamento_presentes ADD COLUMN IF NOT EXISTS reservado BOOLEAN NOT NULL DEFAULT FALSE")
+db("ALTER TABLE casamento_presentes ADD COLUMN IF NOT EXISTS por VARCHAR(100)")
+
+
 def admin(f):
     @wraps(f)
     def wrapper(*args, **kwargs):
@@ -102,9 +106,12 @@ def presentes():
 
 @app.get("/produtos")
 def produtos():
-    linhas = db("SELECT id, nome, preco, imagem, link FROM casamento_presentes ORDER BY id", fetch=True)
-    return jsonify([{"id": i, "nome": n, "preco": float(p) if p else None, "imagem": im, "link": l}
-                    for i, n, p, im, l in linhas])
+    linhas = db("SELECT id, nome, preco, imagem, link, reservado, por FROM casamento_presentes ORDER BY reservado, id",
+                fetch=True)
+    eh_admin = session.get("admin")
+    return jsonify([{"id": i, "nome": n, "preco": float(p) if p else None, "imagem": im, "link": l,
+                     "reservado": r, "por": por if eh_admin else None}
+                    for i, n, p, im, l, r, por in linhas])
 
 
 @app.post("/produtos")
@@ -116,14 +123,40 @@ def adicionar_produto():
         return jsonify(erro="Cole um link completo, começando com https://"), 400
     try:
         lido = produto.ler(link)
-    except Exception:
+    except Exception as e:
+        app.logger.warning("Não foi possível ler %s: %s", link, e)
         lido = {}
-    nome = str(d.get("nome") or lido.get("nome") or "").strip()[:200]
+    nome = str(d.get("nome") or lido.get("nome") or produto.nome_do_link(link) or "").strip()[:200]
     preco = produto.numero(d.get("preco")) or lido.get("preco")
-    if not nome:
-        return jsonify(erro="A loja não liberou os dados. Preencha nome e preço."), 422
+    imagem = str(d.get("imagem") or "").strip() or lido.get("imagem")
+    faltam = [t for t, v in (("o nome", nome), ("o preço", preco)) if not v]
+    if faltam:
+        return jsonify(erro=f"A loja não liberou os dados. Preencha {' e '.join(faltam)} e envie de novo."), 422
     db("INSERT INTO casamento_presentes (nome, preco, imagem, link) VALUES (%s, %s, %s, %s)",
-       (nome, preco, lido.get("imagem"), link))
+       (nome, preco, imagem, link))
+    return jsonify(ok=True)
+
+
+@app.post("/produtos/<int:pid>/reservar")
+def reservar(pid):
+    if not all(os.environ.get(k) for k in ("PIX_CHAVE", "PIX_NOME", "PIX_CIDADE")):
+        return jsonify(erro="O Pix ainda não foi configurado."), 503
+    d = request.get_json(silent=True) or {}
+    por = str(d.get("por", "")).strip()[:100]
+    if not por:
+        return jsonify(erro="Informe seu nome."), 400
+    # um único UPDATE: duas pessoas não conseguem reservar o mesmo item
+    linha = db("""UPDATE casamento_presentes SET reservado = TRUE, por = %s
+                  WHERE id = %s AND NOT reservado AND preco > 0 RETURNING preco""", (por, pid), fetch=True)
+    if not linha:
+        return jsonify(erro="Esse presente não está mais disponível."), 409
+    return jsonify(codigo=gerar_pix(float(linha[0][0])))
+
+
+@app.post("/produtos/<int:pid>/liberar")
+@admin
+def liberar(pid):
+    db("UPDATE casamento_presentes SET reservado = FALSE, por = NULL WHERE id = %s", (pid,))
     return jsonify(ok=True)
 
 
@@ -160,11 +193,16 @@ def pix():
         return jsonify(erro="O Pix ainda não foi configurado."), 503
     if not valor or not 0 < valor <= 100000:
         return jsonify(erro="Informe um valor válido."), 400
+    return jsonify(codigo=gerar_pix(valor))
+
+
+def gerar_pix(valor):
+    chave, nome, cidade = (os.environ[k] for k in ("PIX_CHAVE", "PIX_NOME", "PIX_CIDADE"))
     p = (campo("00", "01") + campo("26", campo("00", "br.gov.bcb.pix") + campo("01", chave))
          + campo("52", "0000") + campo("53", "986") + campo("54", f"{valor:.2f}")
          + campo("58", "BR") + campo("59", limpa(nome, 25)) + campo("60", limpa(cidade, 15))
          + campo("62", campo("05", "***")) + "6304")
-    return jsonify(codigo=p + crc16(p))
+    return p + crc16(p)
 
 
 if __name__ == "__main__":

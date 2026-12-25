@@ -44,6 +44,15 @@ def numero(texto):
         return None
 
 
+def nome_do_link(url):
+    partes = [s for s in urlparse(url).path.split("/") if s.count("-") >= 2]
+    if not partes:
+        return None
+    nome = max(partes, key=len).rsplit(".", 1)[0]
+    nome = re.sub(r"(?i)\bMLB-?\d+-?|[-_]*_JM.*$", "", nome)
+    return " ".join(nome.replace("-", " ").split()).capitalize() or None
+
+
 def ler(url):
     validar(url)
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "pt-BR"})
