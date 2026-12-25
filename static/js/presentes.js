@@ -1,6 +1,17 @@
 const $ = id => document.getElementById(id);
 if (new URLSearchParams(location.search).has('confirmado')) $('titulo').textContent = 'Obrigado por confirmar!';
 
+function exibir(pedido) {
+  $('item').textContent = pedido.item;
+  $('valor').value = pedido.valor;
+  $('codigo').value = pedido.codigo;
+  $('pix').hidden = false;
+  $('qr').innerHTML = '';
+  if (window.QRCode) new QRCode($('qr'), { text: pedido.codigo, width: 200, height: 200 });
+  $('status-pix').textContent = 'Presente reservado. Faça o Pix e confira o nome do recebedor.';
+  $('pagar').scrollIntoView();
+}
+
 async function carregar() {
   const lista = await (await fetch('/produtos')).json();
   $('produtos').replaceChildren(...lista.map(p => {
@@ -24,13 +35,26 @@ async function carregar() {
     link.rel = 'noopener';
     const botao = document.createElement('button');
     botao.className = 'btn verde';
-    botao.textContent = 'Presentear';
-    botao.onclick = () => {
-      $('item').textContent = p.nome;
-      $('valor').value = p.preco || '';
-      $('pix').hidden = true;
-      $('pagar').scrollIntoView();
-      if (p.preco) $('gerar').click();
+    botao.textContent = p.reservado ? 'Indisponível' : 'Presentear';
+    botao.disabled = p.reservado || !p.preco;
+    botao.onclick = async () => {
+      const por = (sessionStorage.getItem('nome') || prompt('Qual é o seu nome?') || '').trim();
+      if (!por || !confirm(`Reservar "${p.nome}" e gerar o Pix?`)) return;
+      botao.disabled = true;
+      const res = await fetch(`/produtos/${p.id}/reservar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ por })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.erro);
+        return carregar();
+      }
+      const pedido = { item: p.nome, valor: p.preco, codigo: data.codigo };
+      localStorage.setItem('meu-pix', JSON.stringify(pedido));
+      exibir(pedido);
+      carregar();
     };
     card.append(nome, preco, link, botao);
     return card;
@@ -64,3 +88,6 @@ $('copiar').addEventListener('click', async () => {
     $('codigo').select();
   }
 });
+
+const salvo = localStorage.getItem('meu-pix');
+if (salvo) exibir(JSON.parse(salvo));

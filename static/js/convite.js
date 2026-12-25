@@ -23,6 +23,7 @@ document.querySelectorAll('[data-presenca]').forEach(botao => {
         body: JSON.stringify({ nome, presenca: botao.dataset.presenca === 'true' })
       });
       if (!res.ok) throw new Error();
+      sessionStorage.setItem('nome', nome);
       if (botao.dataset.presenca === 'true') return (location.href = '/presentes?confirmado=1');
       $('status').textContent = 'Resposta registrada. Obrigado por avisar!';
       $('nome').value = '';

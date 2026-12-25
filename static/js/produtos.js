@@ -14,7 +14,19 @@ async function listarProdutos() {
       await fetch('/produtos/' + p.id, { method: 'DELETE' });
       listarProdutos();
     };
-    li.append(nome, botao);
+    li.append(nome);
+    if (p.reservado) {
+      nome.append(` — reservado por ${p.por}`);
+      const liberar = document.createElement('button');
+      liberar.className = 'btn';
+      liberar.textContent = 'Liberar';
+      liberar.onclick = async () => {
+        await fetch(`/produtos/${p.id}/liberar`, { method: 'POST' });
+        listarProdutos();
+      };
+      li.append(liberar);
+    }
+    li.append(botao);
     return li;
   }));
 }
@@ -29,7 +41,8 @@ document.getElementById('novo').addEventListener('submit', async e => {
     body: JSON.stringify({
       link: document.getElementById('link').value,
       nome: document.getElementById('nome-produto').value,
-      preco: document.getElementById('preco-produto').value
+      preco: document.getElementById('preco-produto').value,
+      imagem: document.getElementById('imagem-produto').value
     })
   });
   const data = await res.json();
