@@ -3,6 +3,7 @@ import unicodedata
 from functools import wraps
 
 import psycopg2
+import produto
 from flask import Flask, abort, jsonify, redirect, render_template, request, session
 
 app = Flask(__name__)
@@ -22,6 +23,11 @@ def db(sql, params=(), fetch=False):
 
 db("""CREATE TABLE IF NOT EXISTS casamento_presencas (
     id SERIAL PRIMARY KEY, nome VARCHAR(100) NOT NULL, presenca BOOLEAN NOT NULL)""")
+
+
+db("""CREATE TABLE IF NOT EXISTS casamento_presentes (
+    id SERIAL PRIMARY KEY, nome VARCHAR(200) NOT NULL, preco NUMERIC(10,2),
+    imagem TEXT, link TEXT NOT NULL)""")
 
 
 def admin(f):
@@ -86,6 +92,45 @@ def listar():
 @admin
 def excluir(pid):
     db("DELETE FROM casamento_presencas WHERE id = %s", (pid,))
+    return jsonify(ok=True)
+
+
+@app.get("/presentes")
+def presentes():
+    return render_template("presentes.html")
+
+
+@app.get("/produtos")
+def produtos():
+    linhas = db("SELECT id, nome, preco, imagem, link FROM casamento_presentes ORDER BY id", fetch=True)
+    return jsonify([{"id": i, "nome": n, "preco": float(p) if p else None, "imagem": im, "link": l}
+                    for i, n, p, im, l in linhas])
+
+
+@app.post("/produtos")
+@admin
+def adicionar_produto():
+    d = request.get_json(silent=True) or {}
+    link = str(d.get("link", "")).strip()
+    if not link.startswith(("http://", "https://")):
+        return jsonify(erro="Cole um link completo, começando com https://"), 400
+    try:
+        lido = produto.ler(link)
+    except Exception:
+        lido = {}
+    nome = str(d.get("nome") or lido.get("nome") or "").strip()[:200]
+    preco = produto.numero(d.get("preco")) or lido.get("preco")
+    if not nome:
+        return jsonify(erro="A loja não liberou os dados. Preencha nome e preço."), 422
+    db("INSERT INTO casamento_presentes (nome, preco, imagem, link) VALUES (%s, %s, %s, %s)",
+       (nome, preco, lido.get("imagem"), link))
+    return jsonify(ok=True)
+
+
+@app.delete("/produtos/<int:pid>")
+@admin
+def excluir_produto(pid):
+    db("DELETE FROM casamento_presentes WHERE id = %s", (pid,))
     return jsonify(ok=True)
 
 
