@@ -1,9 +1,9 @@
 import os
+import re
 import unicodedata
 from functools import wraps
 
 import psycopg2
-import produto
 from flask import Flask, abort, jsonify, redirect, render_template, request, session
 
 app = Flask(__name__)
@@ -106,34 +106,39 @@ def presentes():
 
 @app.get("/produtos")
 def produtos():
-    linhas = db("SELECT id, nome, preco, imagem, link, reservado, por FROM casamento_presentes ORDER BY reservado, id",
+    linhas = db("SELECT id, nome, preco, imagem, reservado, por FROM casamento_presentes ORDER BY reservado, id",
                 fetch=True)
     eh_admin = session.get("admin")
-    return jsonify([{"id": i, "nome": n, "preco": float(p) if p else None, "imagem": im, "link": l,
+    return jsonify([{"id": i, "nome": n, "preco": float(p) if p else None, "imagem": im,
                      "reservado": r, "por": por if eh_admin else None}
-                    for i, n, p, im, l, r, por in linhas])
+                    for i, n, p, im, r, por in linhas])
+
+
+def numero(texto):
+    """Aceita 150, 150.50 ou 1.299,90."""
+    t = re.sub(r"[^\d.,]", "", str(texto or ""))
+    if "," in t:
+        t = t.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", t):
+        t = t.replace(".", "")
+    try:
+        return float(t) or None
+    except ValueError:
+        return None
 
 
 @app.post("/produtos")
 @admin
 def adicionar_produto():
     d = request.get_json(silent=True) or {}
-    link = str(d.get("link", "")).strip()
-    if not link.startswith(("http://", "https://")):
-        return jsonify(erro="Cole um link completo, começando com https://"), 400
-    try:
-        lido = produto.ler(link)
-    except Exception as e:
-        app.logger.warning("Não foi possível ler %s: %s", link, e)
-        lido = {}
-    nome = str(d.get("nome") or lido.get("nome") or produto.nome_do_link(link) or "").strip()[:200]
-    preco = produto.numero(d.get("preco")) or lido.get("preco")
-    imagem = str(d.get("imagem") or "").strip() or lido.get("imagem")
-    faltam = [t for t, v in (("o nome", nome), ("o preço", preco)) if not v]
-    if faltam:
-        return jsonify(erro=f"A loja não liberou os dados. Preencha {' e '.join(faltam)} e envie de novo."), 422
-    db("INSERT INTO casamento_presentes (nome, preco, imagem, link) VALUES (%s, %s, %s, %s)",
-       (nome, preco, imagem, link))
+    nome = str(d.get("nome", "")).strip()[:200]
+    preco = numero(d.get("preco"))
+    imagem = str(d.get("imagem", "")).strip() or None
+    if not nome or not preco:
+        return jsonify(erro="Preencha o nome e o preço."), 400
+    # a coluna "link" existe em bancos já criados, por isso vai vazia
+    db("INSERT INTO casamento_presentes (nome, preco, imagem, link) VALUES (%s, %s, %s, '')",
+       (nome, preco, imagem))
     return jsonify(ok=True)
 
 
