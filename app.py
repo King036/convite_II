@@ -172,6 +172,46 @@ def excluir_produto(pid):
     return jsonify(ok=True)
 
 
+@app.get("/backup")
+@admin
+def baixar_backup():
+    p = db("SELECT id, nome, presenca FROM casamento_presencas ORDER BY id", fetch=True)
+    g = db("SELECT id, nome, preco, imagem, reservado, por FROM casamento_presentes ORDER BY id", fetch=True)
+    resposta = jsonify(
+        presencas=[dict(zip(("id", "nome", "presenca"), x)) for x in p],
+        presentes=[dict(zip(("id", "nome", "preco", "imagem", "reservado", "por"),
+                            (x[0], x[1], float(x[2]) if x[2] else None, *x[3:]))) for x in g])
+    resposta.headers["Content-Disposition"] = "attachment; filename=backup-casamento.json"
+    return resposta
+
+
+@app.post("/backup")
+@admin
+def restaurar_backup():
+    """Atualiza os registros de mesmo id e insere os que faltam. Não apaga nada."""
+    d = request.get_json(silent=True)
+    conn = psycopg2.connect(os.environ["DATABASE_URL"])
+    try:
+        with conn, conn.cursor() as cur:  # se algo falhar, nada é alterado
+            for x in d["presencas"]:
+                cur.execute("""INSERT INTO casamento_presencas (id, nome, presenca)
+                    VALUES (%(id)s, %(nome)s, %(presenca)s)
+                    ON CONFLICT (id) DO UPDATE SET nome = EXCLUDED.nome, presenca = EXCLUDED.presenca""", x)
+            for x in d["presentes"]:
+                cur.execute("""INSERT INTO casamento_presentes (id, nome, preco, imagem, link, reservado, por)
+                    VALUES (%(id)s, %(nome)s, %(preco)s, %(imagem)s, '', %(reservado)s, %(por)s)
+                    ON CONFLICT (id) DO UPDATE SET nome = EXCLUDED.nome, preco = EXCLUDED.preco,
+                    imagem = EXCLUDED.imagem, reservado = EXCLUDED.reservado, por = EXCLUDED.por""", x)
+            for t in ("casamento_presencas", "casamento_presentes"):
+                cur.execute(f"SELECT setval(pg_get_serial_sequence('{t}', 'id'), "
+                            f"COALESCE((SELECT MAX(id) FROM {t}), 0) + 1, false)")
+    except (KeyError, TypeError, psycopg2.Error):
+        return jsonify(erro="Arquivo de backup inválido. Nada foi alterado."), 400
+    finally:
+        conn.close()
+    return jsonify(ok=True)
+
+
 def campo(i, v):
     return f"{i}{len(v):02d}{v}"
 
