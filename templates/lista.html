@@ -39,8 +39,15 @@
     </form>
     <ul id="meus-produtos"></ul>
   </section>
+  <section class="cartao">
+    <h2>Backup</h2>
+    <a class="btn verde" href="/backup">Baixar banco de dados</a>
+    <label>Atualizar com um arquivo de backup<input id="arquivo" type="file" accept=".json"></label>
+    <p id="status-backup" role="status"></p>
+  </section>
 </main>
 <script src="/static/js/lista.js"></script>
 <script src="/static/js/produtos.js"></script>
+<script src="/static/js/backup.js"></script>
 </body>
 </html>
