@@ -142,20 +142,45 @@ def adicionar_produto():
     return jsonify(ok=True)
 
 
+
 @app.post("/produtos/<int:pid>/reservar")
 def reservar(pid):
-    if not all(os.environ.get(k) for k in ("PIX_CHAVE", "PIX_NOME", "PIX_CIDADE")):
+    if not all(os.environ.get(k) for k in (
+        "PIX_CHAVE", "PIX_NOME", "PIX_CIDADE"
+    )):
         return jsonify(erro="O Pix ainda não foi configurado."), 503
+
     d = request.get_json(silent=True) or {}
     por = str(d.get("por", "")).strip()[:100]
+
     if not por:
         return jsonify(erro="Informe seu nome."), 400
-    # um único UPDATE: duas pessoas não conseguem reservar o mesmo item
-    linha = db("""UPDATE casamento_presentes SET reservado = TRUE, por = %s
-                  WHERE id = %s AND NOT reservado AND preco > 0 RETURNING preco""", (por, pid), fetch=True)
+
+    linha = db("""
+        UPDATE casamento_presentes
+        SET reservado = TRUE, por = %s
+        WHERE id = %s AND NOT reservado AND preco > 0
+        RETURNING preco
+    """, (por, pid), fetch=True)
+
     if not linha:
-        return jsonify(erro="Esse presente não está mais disponível."), 409
-    return jsonify(codigo=gerar_pix(float(linha[0][0])))
+        return jsonify(
+            erro="Esse presente não está mais disponível."
+        ), 409
+
+    try:
+        codigo = gerar_pix(linha[0][0])
+    except (ValueError, InvalidOperation):
+        db("""
+            UPDATE casamento_presentes
+            SET reservado = FALSE, por = NULL
+            WHERE id = %s AND por = %s
+        """, (pid, por))
+
+        return jsonify(erro="Não foi possível gerar o PIX."), 500
+
+    return jsonify(codigo=codigo)
+
 
 
 @app.post("/produtos/<int:pid>/liberar")
@@ -213,41 +238,111 @@ def restaurar_backup():
 
 
 def campo(i, v):
-    return f"{i}{len(v):02d}{v}"
+    """Monta um campo TLV usando o tamanho em bytes."""
+    v = str(v)
+    tamanho = len(v.encode("utf-8"))
+
+    if tamanho > 99:
+        raise ValueError(f"Campo {i} excede 99 bytes")
+
+    return f"{i}{tamanho:02d}{v}"
 
 
-def limpa(texto, n):
-    t = unicodedata.normalize("NFD", texto).encode("ascii", "ignore").decode()
-    return t.upper()[:n]
+def limpa(texto, limite):
+    """Remove acentos e caracteres incompatíveis com o BR Code."""
+    texto = unicodedata.normalize("NFD", str(texto))
+    texto = texto.encode("ascii", "ignore").decode("ascii")
+    texto = re.sub(r"[^A-Za-z0-9 ]", "", texto)
+    texto = " ".join(texto.upper().split())
+
+    return texto[:limite]
 
 
-def crc16(s):
-    c = 0xFFFF
-    for b in s.encode():
-        c ^= b << 8
+def crc16(texto):
+    """CRC-16/CCITT-FALSE."""
+    crc = 0xFFFF
+
+    for b in texto.encode("ascii"):
+        crc ^= b << 8
+
         for _ in range(8):
-            c = ((c << 1) ^ 0x1021 if c & 0x8000 else c << 1) & 0xFFFF
-    return f"{c:04X}"
+            if crc & 0x8000:
+                crc = ((crc << 1) ^ 0x1021) & 0xFFFF
+            else:
+                crc = (crc << 1) & 0xFFFF
+
+    return f"{crc:04X}"
+
+
+def gerar_pix(valor):
+    chave, nome, cidade = (
+        os.environ[k].strip()
+        for k in ("PIX_CHAVE", "PIX_NOME", "PIX_CIDADE")
+    )
+
+    if not chave or not nome or not cidade:
+        raise ValueError("Configure a chave, o nome e a cidade do PIX.")
+
+    try:
+        valor = Decimal(str(valor)).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+    except (InvalidOperation, ValueError):
+        raise ValueError("Valor PIX inválido.")
+
+    if not valor.is_finite() or valor <= 0 or valor > Decimal("100000"):
+        raise ValueError("Valor PIX fora do limite permitido.")
+
+    nome = limpa(nome, 25)
+    cidade = limpa(cidade, 15)
+
+    if not nome or not cidade:
+        raise ValueError("Nome ou cidade do recebedor inválidos.")
+
+    # Dados da conta PIX
+    conta_pix = (
+        campo("00", "br.gov.bcb.pix")
+        + campo("01", chave)
+    )
+
+    # Montagem do BR Code estático
+    payload = (
+        campo("00", "01")
+        + campo("01", "11")
+        + campo("26", conta_pix)
+        + campo("52", "0000")
+        + campo("53", "986")
+        + campo("54", f"{valor:.2f}")
+        + campo("58", "BR")
+        + campo("59", nome)
+        + campo("60", cidade)
+        + campo("62", campo("05", "***"))
+        + "6304"
+    )
+
+    return payload + crc16(payload)
+
 
 
 @app.get("/pix")
 def pix():
-    chave, nome, cidade = (os.environ.get(k, "") for k in ("PIX_CHAVE", "PIX_NOME", "PIX_CIDADE"))
-    valor = request.args.get("valor", type=float)
-    if not (chave and nome and cidade):
+    if not all(os.environ.get(k) for k in (
+        "PIX_CHAVE", "PIX_NOME", "PIX_CIDADE"
+    )):
         return jsonify(erro="O Pix ainda não foi configurado."), 503
-    if not valor or not 0 < valor <= 100000:
-        return jsonify(erro="Informe um valor válido."), 400
-    return jsonify(codigo=gerar_pix(valor))
+
+    valor = request.args.get("valor", "")
+
+    try:
+        codigo = gerar_pix(valor)
+    except (ValueError, InvalidOperation):
+        return jsonify(erro="Informe um valor PIX válido."), 400
+
+    return jsonify(codigo=codigo)
 
 
-def gerar_pix(valor):
-    chave, nome, cidade = (os.environ[k] for k in ("PIX_CHAVE", "PIX_NOME", "PIX_CIDADE"))
-    p = (campo("00", "01") + campo("26", campo("00", "br.gov.bcb.pix") + campo("01", chave))
-         + campo("52", "0000") + campo("53", "986") + campo("54", f"{valor:.2f}")
-         + campo("58", "BR") + campo("59", limpa(nome, 25)) + campo("60", limpa(cidade, 15))
-         + campo("62", campo("05", "***")) + "6304")
-    return p + crc16(p)
+
 
 
 if __name__ == "__main__":
