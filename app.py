@@ -2,6 +2,7 @@ import os
 import re
 import unicodedata
 from functools import wraps
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 import psycopg2
 from flask import Flask, abort, jsonify, redirect, render_template, request, session
