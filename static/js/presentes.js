@@ -7,55 +7,68 @@ if (new URLSearchParams(location.search).has('confirmado')) {
 
 // Gera o QR Code e disponibiliza o download em PNG
 
+
 function gerarImagemQR(codigo) {
-  const qr = $('qr');
-  qr.innerHTML = '';
+    const imagem = $('qr-imagem');
+    const baixar = $('baixar-qr');
 
-  if (!window.QRCode) {
-    $('status-pix').textContent =
-      'Biblioteca de QR Code não carregada.';
-    return;
-  }
+    imagem.hidden = true;
+    imagem.removeAttribute('src');
+    baixar.hidden = true;
 
-  new QRCode(qr, {
-    text: codigo,
-    width: 300,
-    height: 300,
-    colorDark: '#000000',
-    colorLight: '#ffffff',
-    correctLevel: QRCode.CorrectLevel.M
-  });
-
-  // Aguarda a biblioteca gerar a imagem
-  setTimeout(() => {
-    const canvas = qr.querySelector('canvas');
-    const img = qr.querySelector('img');
-
-    if (canvas) {
-      const imagem = document.createElement('img');
-      imagem.src = canvas.toDataURL('image/png');
-      imagem.alt = 'QR Code para pagamento PIX';
-      imagem.width = 300;
-      imagem.height = 300;
-      imagem.style.display = 'block';
-      imagem.style.margin = '15px auto';
-
-      qr.innerHTML = '';
-      qr.appendChild(imagem);
-
-      $('baixar-qr').href = imagem.src;
-      $('baixar-qr').hidden = false;
-
-    } else if (img && img.src) {
-      img.style.display = 'block';
-      $('baixar-qr').href = img.src;
-      $('baixar-qr').hidden = false;
-
-    } else {
-      $('status-pix').textContent =
-        'Não foi possível gerar a imagem QR Code.';
+    if (typeof QRCode === 'undefined') {
+        $('status-pix').textContent =
+            'Erro: biblioteca QRCode não carregada.';
+        return;
     }
-  }, 300);
+
+    try {
+        new QRCode(document.createElement('div'), {
+            text: codigo,
+            width: 300,
+            height: 300,
+            correctLevel: QRCode.CorrectLevel.M
+        }).makeCode(codigo);
+
+        const gerador = new QRCode(document.createElement('div'), {
+            text: codigo,
+            width: 300,
+            height: 300
+        });
+
+        setTimeout(() => {
+            const canvas = gerador._el.querySelector('canvas');
+            const img = gerador._el.querySelector('img');
+
+            let png = '';
+
+            if (canvas) {
+                png = canvas.toDataURL('image/png');
+            } else if (img) {
+                png = img.src;
+            }
+
+            if (!png) {
+                $('status-pix').textContent =
+                    'Não foi possível criar a imagem QR Code.';
+                return;
+            }
+
+            imagem.onload = () => {
+                imagem.hidden = false;
+            };
+
+            imagem.src = png;
+            baixar.href = png;
+            baixar.hidden = false;
+
+        }, 300);
+
+    } catch (erro) {
+        console.error('Erro QR:', erro);
+        $('status-pix').textContent =
+            'Erro ao gerar a imagem QR Code.';
+    }
 }
 
 
