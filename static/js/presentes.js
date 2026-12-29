@@ -6,12 +6,14 @@ if (new URLSearchParams(location.search).has('confirmado')) {
 }
 
 // Gera o QR Code e disponibiliza o download em PNG
+
 function gerarImagemQR(codigo) {
   const qr = $('qr');
   qr.innerHTML = '';
 
   if (!window.QRCode) {
-    $('status-pix').textContent = 'Não foi possível carregar o gerador de QR Code.';
+    $('status-pix').textContent =
+      'Biblioteca de QR Code não carregada.';
     return;
   }
 
@@ -24,20 +26,38 @@ function gerarImagemQR(codigo) {
     correctLevel: QRCode.CorrectLevel.M
   });
 
+  // Aguarda a biblioteca gerar a imagem
   setTimeout(() => {
     const canvas = qr.querySelector('canvas');
-    const imagem = qr.querySelector('img');
+    const img = qr.querySelector('img');
 
-    const png = canvas
-      ? canvas.toDataURL('image/png')
-      : imagem?.src;
+    if (canvas) {
+      const imagem = document.createElement('img');
+      imagem.src = canvas.toDataURL('image/png');
+      imagem.alt = 'QR Code para pagamento PIX';
+      imagem.width = 300;
+      imagem.height = 300;
+      imagem.style.display = 'block';
+      imagem.style.margin = '15px auto';
 
-    if (!png) return;
+      qr.innerHTML = '';
+      qr.appendChild(imagem);
 
-    $('baixar-qr').href = png;
-    $('baixar-qr').hidden = false;
-  }, 100);
+      $('baixar-qr').href = imagem.src;
+      $('baixar-qr').hidden = false;
+
+    } else if (img && img.src) {
+      img.style.display = 'block';
+      $('baixar-qr').href = img.src;
+      $('baixar-qr').hidden = false;
+
+    } else {
+      $('status-pix').textContent =
+        'Não foi possível gerar a imagem QR Code.';
+    }
+  }, 300);
 }
+
 
 function exibir(pedido) {
   $('item').textContent = pedido.item;
