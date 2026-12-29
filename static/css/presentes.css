@@ -1,2 +1,33 @@
 article img { width: 100%; height: 220px; object-fit: contain; background: #fff; border-radius: 16px; }
 h3 { margin: .75rem 0 .25rem; line-height: 1.3; }
+
+#qr {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 300px;
+  margin: 20px auto;
+}
+
+#qr img {
+  display: block !important;
+  width: 300px !important;
+  height: 300px !important;
+  max-width: 100%;
+  object-fit: contain;
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+#baixar-qr {
+  display: block;
+  width: fit-content;
+  margin: 15px auto;
+  text-align: center;
+}
+
+#baixar-qr[hidden] {
+  display: none;
+}
+
