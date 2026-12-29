@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=EB+Garamond:wght@400;600&display=swap" rel="stylesheet">
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
+<script src="/static/js/presentes.js"></script>
 <link rel="stylesheet" href="/static/css/style.css">
 <link rel="stylesheet" href="/static/css/presentes.css">
 </head>
@@ -55,7 +55,13 @@
 
       <h3>Escaneie o QR Code</h3>
 
-      <div id="qr"></div>
+<div id="qr-container">
+    <img id="qr-imagem"
+         alt="QR Code para pagamento PIX"
+         width="300"
+         height="300"
+         hidden>
+</div>
 
       <a
         id="baixar-qr"
@@ -87,9 +93,7 @@
 
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-<script src="/static/js/presentes.js"></script>
 
 </body>
 </html>
