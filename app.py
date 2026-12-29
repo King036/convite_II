@@ -3,6 +3,9 @@ import re
 import unicodedata
 from functools import wraps
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import io
+import qrcode
+from flask import send_file
 
 import psycopg2
 from flask import Flask, abort, jsonify, redirect, render_template, request, session
@@ -341,6 +344,26 @@ def pix():
         return jsonify(erro="Informe um valor PIX válido."), 400
 
     return jsonify(codigo=codigo)
+@app.get("/pix/qrcode")
+def pix_qrcode():
+    valor = request.args.get("valor", "")
+
+    try:
+        codigo = gerar_pix(valor)
+    except (ValueError, InvalidOperation):
+        return jsonify(erro="Valor PIX inválido."), 400
+
+    imagem = qrcode.make(codigo)
+
+    arquivo = io.BytesIO()
+    imagem.save(arquivo, format="PNG")
+    arquivo.seek(0)
+
+    return send_file(
+        arquivo,
+        mimetype="image/png",
+        download_name="pix-casamento.png"
+    )
 
 
 
